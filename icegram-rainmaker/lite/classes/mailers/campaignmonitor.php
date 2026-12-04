@@ -32,7 +32,7 @@ if ( ! class_exists( 'Rm_Mailer_CampaignMonitor' ) ) {
 
 			check_ajax_referer('rainmaker_admin_ajax_nonce', 'nonce');
 
-			if ( ! current_user_can('edit_posts')  ) {
+			if ( ! current_user_can('manage_options')  ) {
 				return;
 			}
 
@@ -57,15 +57,17 @@ if ( ! class_exists( 'Rm_Mailer_CampaignMonitor' ) ) {
 			} else {
 				$formstyle = '';
 			}
-			$rm_form_settings = get_post_meta( $_REQUEST['form_id'], 'rm_form_settings', true );
+			$form_id          = isset( $_REQUEST['form_id'] ) ? absint( $_REQUEST['form_id'] ) : 0;
+			$rm_form_settings = $form_id ? get_post_meta( $form_id, 'rm_form_settings', true ) : array();
+
 			?>
 
             <div class="rm-form-row" <?php echo $formstyle; ?>>
-                <input type="text" autocomplete="off" class="auth-text-input" id="<?php echo $this->slug; ?>_client_id" name="form_data[campaignmonitor-client-id]" value="<?php echo esc_attr( $cm_client_id ); ?>" placeholder="<?php _e( "Client ID", "icegram-rainmaker" ); ?>"/>
+                <input type="text" autocomplete="off" class="auth-text-input" id="<?php echo esc_attr( $this->slug ); ?>_client_id" name="form_data[campaignmonitor-client-id]" value="" placeholder="<?php _e( "Client ID", "icegram-rainmaker" ); ?>"/>
             </div>
 
             <div class="rm-form-row" <?php echo $formstyle; ?>>
-                <input type="text" autocomplete="off" class="auth-text-input" id="campaignmonitor_api_key" name="form_data[campaignmonitor-auth-key]" placeholder="<?php _e( "Campaign Monitor API Key", "icegram-rainmaker" ); ?>" value="<?php echo esc_attr( $cm_api ); ?>"/>
+                <input type="text" autocomplete="off" class="auth-text-input" id="campaignmonitor_api_key" name="form_data[campaignmonitor-auth-key]" placeholder="<?php _e( "Campaign Monitor API Key", "icegram-rainmaker" ); ?>" value=""/>
             </div>
 
             <div class="rm-form-row campaignmonitor-list">
@@ -88,7 +90,7 @@ if ( ! class_exists( 'Rm_Mailer_CampaignMonitor' ) ) {
 
 						foreach ( $cm_lists as $id => $name ) {
 							?>
-                            <option value="<?php echo $id; ?>" <?php selected( $selected_list, $id, true ) ?>><?php echo $name; ?></option>
+                            <option value="<?php echo esc_attr( $id ); ?>" <?php selected( $selected_list, $id, true ) ?>><?php echo esc_html( $name ); ?></option>
 							<?php
 						}
 						?>
@@ -167,8 +169,12 @@ if ( ! class_exists( 'Rm_Mailer_CampaignMonitor' ) ) {
 
 			check_ajax_referer('rainmaker_admin_ajax_nonce', 'nonce');
 
-			if ( ! current_user_can('edit_posts')  ) {
-				return;
+			if ( ! current_user_can('manage_options')  ) {
+				print_r( json_encode( array(
+					'status'  => "error",
+					'message' => __( "You do not have permission to perform this action.", "icegram-rainmaker" )
+				) ) );
+				die();
 			}
 
 			$post = $_POST;
@@ -210,7 +216,6 @@ if ( ! class_exists( 'Rm_Mailer_CampaignMonitor' ) ) {
 			$html .= '<span class="help_tip admin_field_icon" data-tip="' . __( 'Select list where  you want to sync leads.', 'icegram-rainmaker' ) . '"></span>';
 			$html .= '<input type="hidden" id="mailer-all-lists" value="' . $query . '"/>';
 			$html .= '<input type="hidden" id="mailer-list-action" value="update_campaignmonitor_list"/>';
-			$html .= '<input type="hidden" id="mailer-list-api" value="' . $this->api_key . '"/>';
 
 			ob_start();
 			?>
@@ -241,8 +246,12 @@ if ( ! class_exists( 'Rm_Mailer_CampaignMonitor' ) ) {
 
 			check_ajax_referer('rainmaker_admin_ajax_nonce', 'nonce');
 
-			if ( ! current_user_can('edit_posts')  ) {
-				return;
+			if ( ! current_user_can('manage_options')  ) {
+				print_r( json_encode( array(
+					'status'  => "error",
+					'message' => __( "You do not have permission to perform this action.", "icegram-rainmaker" )
+				) ) );
+				die();
 			}
 
 			delete_option( 'campaignmonitor_api' );

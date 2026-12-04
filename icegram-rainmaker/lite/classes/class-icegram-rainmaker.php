@@ -439,19 +439,28 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 			// return $response;
 		}
 
-		public static function rm_rainmaker_add_lead( $lead_data ) {
+		public static function rm_rainmaker_add_lead( $lead_data = array() ) {
 
-			$lead_data = ( empty( $lead_data ) ) ? $_REQUEST : $lead_data;
+			$is_from_request = false;
+			if ( empty( $lead_data ) ) {
+				$lead_data       = $_REQUEST;
+				$is_from_request = true;
+			}
 
 			//remove prefix from data
 			if ( ! empty( $_REQUEST['rmfpx_added'] ) ) {
-				$lead_data = array();
+				$lead_data       = array();
+				$is_from_request = true;
 				foreach ( $_REQUEST as $key => $value ) {
-					$new_key = explode( 'rmfpx_', $key );
+					$new_key = explode( 'rmfpx_', $key, 2 );
 					if ( ! empty( $new_key[1] ) ) {
 						$lead_data[ $new_key[1] ] = $value;
 					}
 				}
+			}
+
+			if ( $is_from_request ) {
+				$lead_data = wp_unslash( $lead_data );
 			}
 
 			$lead_data = apply_filters( 'rainmaker_validate_request', $lead_data );
@@ -483,8 +492,11 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 				echo json_encode( $response );
 				exit;
 			}
-			$form_id                     = $lead_data['rm_form-id'];
-			$rm_form_settings            = get_post_meta( $form_id, 'rm_form_settings', true );
+			$form_id          = absint( $lead_data['rm_form-id'] );
+			$rm_form_settings = get_post_meta( $form_id, 'rm_form_settings', true );
+			if ( ! is_array( $rm_form_settings ) ) {
+				$rm_form_settings = array();
+			}
 			$rm_form_settings['form_id'] = $form_id;
 
 			if ( ! empty( $response['error'] ) ) {
@@ -525,14 +537,16 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 			$new_lead_id = wp_insert_post( $args );
 			//TODO :: Adding  default values for lead, only for rainmaker lead.
 			// This can be done with and additional filter
-			$client_ip = ! empty( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
-			$email     = ! empty( $lead['rm_lead_email'] ) ? $lead['rm_lead_email'] : 'unknown@' . $client_ip;
-			$name      = ! empty( $lead['rm_lead_name'] ) ? $lead['rm_lead_name'] : 'unknown:user';
+			$client_ip = ! empty( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+			$email     = ( ! empty( $lead['rm_lead_email'] ) && is_scalar( $lead['rm_lead_email'] ) ) ? (string) $lead['rm_lead_email'] : 'unknown@' . $client_ip;
+			$name      = ( ! empty( $lead['rm_lead_name'] ) && is_scalar( $lead['rm_lead_name'] ) ) ? (string) $lead['rm_lead_name'] : 'unknown:user';
 
-			update_post_meta( $new_lead_id, 'email', sanitize_email( $email ) );
-			update_post_meta( $new_lead_id, 'name', sanitize_text_field( $name ) );
+			update_post_meta( $new_lead_id, 'email', wp_slash( sanitize_email( $email ) ) );
+			update_post_meta( $new_lead_id, 'name', wp_slash( sanitize_text_field( $name ) ) );
 			update_post_meta( $new_lead_id, 'rm_form_id', $form_id );
-			update_post_meta( $new_lead_id, 'rm_raw_data', serialize( $lead_data ) );
+			// Store sanitized array directly so update_metadata() serializes once after wp_unslash().
+			$sanitized_lead_data = is_array( $lead_data ) ? self::sanitize_array( $lead_data ) : array();
+			update_post_meta( $new_lead_id, 'rm_raw_data', wp_slash( $sanitized_lead_data ) );
 
 			//filter lead data
 			//TODO:: check with mailpoet form + mailchimp intergration - notworking
@@ -857,7 +871,7 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 				return;
 			}
 
-			$rm_raw_data = maybe_unserialize( get_post_meta( $post->ID, 'rm_raw_data', true ) );
+			$rm_raw_data = self::ig_rm_maybe_unserialize( get_post_meta( $post->ID, 'rm_raw_data', true ) );
 			switch ( $column ) {
 				case 'lead_email':
 					$email = get_post_meta( $post->ID, 'email', true );
@@ -871,12 +885,12 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 					break;
 
 				case 'lead_subject':
-					$subject = ( ! empty( $rm_raw_data['subject'] ) ) ? $rm_raw_data['subject'] : '-';
+					$subject = ( is_array( $rm_raw_data ) && ! empty( $rm_raw_data['subject'] ) && is_scalar( $rm_raw_data['subject'] ) ) ? (string) $rm_raw_data['subject'] : '-';
 					echo esc_attr( $subject );
 					break;
 
 				case 'lead_message':
-					$message = ( ! empty( $rm_raw_data['message'] ) ) ? $rm_raw_data['message'] : '-';
+					$message = ( is_array( $rm_raw_data ) && ! empty( $rm_raw_data['message'] ) && is_scalar( $rm_raw_data['message'] ) ) ? (string) $rm_raw_data['message'] : '-';
 					echo esc_attr( $message );
 					break;
 
@@ -1246,7 +1260,7 @@ if ( ! class_exists( 'Rainmaker' ) ) {
                     <ul class="rm-form-field-settings custom_settings" <?php echo ( ! empty( $form_data['type'] ) && $form_data['type'] == 'custom' ) ? '' : 'style="display:none"'; ?>>
                         <li class="rm-field-row rm-row-header">
                             <textarea rows="10" autocomplete="off" cols="65" name="form_data[form_code]" placeholder="<?php _e( 'Paste your custom form html here', 'icegram-rainmaker' ); ?>"><?php if ( isset( $form_data['form_code'] ) ) {
-		                            echo esc_attr( $form_data['form_code'] );
+		                            echo esc_textarea( $form_data['form_code'] );
 	                            } ?></textarea>
                         </li>
                     </ul>
@@ -1415,7 +1429,17 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 			unset($form_data['form_code']);
 			
 			$form_data = self::sanitize_array($form_data);
-			$form_data['form_code'] = $post_data['form_code'];
+			if ( ! empty( $post_data['form_code'] ) ) {
+				if ( ! current_user_can( 'unfiltered_html' ) ) {
+					// Authors / users without unfiltered_html: strictly sanitize using safe HTML tags
+					$form_data['form_code'] = wp_kses( $post_data['form_code'], self::ig_rm_allowed_html_tags_in_esc() );
+				} else {
+					// Administrators / Editors with unfiltered_html
+					$form_data['form_code'] = $post_data['form_code'];
+				}
+			} else {
+				$form_data['form_code'] = '';
+			}			
 			
 			update_post_meta( $post_id, 'rm_form_settings', $form_data );
 		}
@@ -1432,6 +1456,19 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 		    }
 
 		    return $form_data;
+		}
+
+		/**
+		 * Safely unserialize data without allowing PHP object instantiation.
+		 *
+		 * @param mixed $data Serialized string or already-unserialized value.
+		 * @return mixed
+		 */
+		public static function ig_rm_maybe_unserialize( $data ) {
+			if (!empty($data) && is_serialized($data)) {
+				return @unserialize(trim( $data), ['allowed_classes' => false]);	
+			}
+			return $data;
 		}
 
 		//fetch all available form list
@@ -1671,10 +1708,6 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 		function ig_rm_allowed_html_tags_in_esc() {
 			$context_allowed_tags = wp_kses_allowed_html( 'post' );
 			$custom_allowed_tags  = array(
-				'div'      => array(
-					'x-data' => true,
-					'x-show' => true,
-				),
 				'select'   => array(
 					'class'    => true,
 					'name'     => true,
@@ -1793,9 +1826,6 @@ if ( ! class_exists( 'Rainmaker' ) ) {
 					'id'    => true,
 					'href'  => true,
 					'media' => true,
-				),
-				'a'        => array(
-					'x-on:click' => true,
 				),
 				'polygon'  => array(
 					'class'  => true,

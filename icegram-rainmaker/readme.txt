@@ -4,8 +4,8 @@ Donate link: https://www.icegram.com/
 Tags: contact form, subscription form, lead capture, lead generation, custom form
 Requires at least: 4.0
 Tested up to: 7.1
-Requires PHP: 5.5
-Stable tag: 1.3.22
+Requires PHP: 7.0
+Stable tag: 1.3.23
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -29,7 +29,7 @@ Unlike basic contact form plugins that only send an email (meaning if your serve
 * **3-Step Ready-Made Form Setup:** Skip complex 30-panel builders. Pick a form type (*Subscription Form*, *Contact Form*, or *Custom Form*), choose a clean layout style (or inherit your WordPress theme's styling automatically), and publish.
 * **Unlimited Forms & Unlimited Lead Storage:** Create as many contact forms, opt-in boxes, and inquiry forms as you need with zero caps on stored submissions.
 * **Free ESP, CRM & Webhook Integrations:** Sync captured leads directly with [Icegram Express](https://wordpress.org/plugins/email-subscribers/), Mailchimp, HubSpot, Campaign Monitor, MailPoet, Zapier, and IFTTT in the free version.
-* **Lightweight & Broadly Compatible:** Runs smoothly on WordPress 4.0+ and PHP 5.5 through PHP 8.3+ without slowing down your frontend pages or breaking older hosting environments.
+* **Lightweight & Broadly Compatible:** Runs smoothly on WordPress 4.0+ and PHP 7.0 through PHP 8.3+ without slowing down your frontend pages or breaking older hosting environments.
 
 = Everything You Get in Icegram Collect =
 
@@ -160,6 +160,10 @@ Yes. In the **Design** step of your form, you can choose **Inherit WordPress The
 
 == Changelog ==
 
+= 1.3.23 =
+* Update: Improved custom form code sanitization
+* Update: Enhanced protection for ESP API keys
+
 = 1.3.22 =
 * Update: Tested up to WordPress 7.1.5
 * Fix: Resolved PHP 8.2+ deprecation warnings
@@ -209,5 +213,5 @@ Yes. In the **Design** step of your form, you can choose **Inherit WordPress The
 
 == Upgrade Notice ==
 
-= 1.3.22 =
-Resolved PHP 8.2+ deprecation warnings and verified compatibility up to WordPress 7.1.5.
+= 1.3.23 =
+Security enhancements for custom form code and ESP API keys.

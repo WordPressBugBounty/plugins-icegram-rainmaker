@@ -32,7 +32,7 @@ if ( ! class_exists( 'Rm_Mailer_Mailchimp' ) ) {
 
 			check_ajax_referer('rainmaker_admin_ajax_nonce', 'nonce');
 
-			if ( ! current_user_can('edit_posts')  ) {
+			if ( ! current_user_can('manage_options')  ) {
 				return;
 			}
 			
@@ -78,10 +78,13 @@ if ( ! class_exists( 'Rm_Mailer_Mailchimp' ) ) {
 			} else {
 				$formstyle = '';
 			}
-			$rm_form_settings = get_post_meta( $_REQUEST['form_id'], 'rm_form_settings', true );
+			$form_id          = isset( $_REQUEST['form_id'] ) ? absint( $_REQUEST['form_id'] ) : 0;
+			$rm_form_settings = $form_id ? get_post_meta( $form_id, 'rm_form_settings', true ) : array();
+
 			?>
+
             <div class="rm-form-row" <?php echo $formstyle; ?> >
-                <input placeholder="<?php _e( "API Key", 'icegram-rainmaker' ); ?>" type="text" autocomplete="off" id="mailchimp_api_key" class="auth-text-input" name="form_data[mailchimp-auth-key]" value="<?php echo esc_attr( $mc_api ); ?>"/>
+                <input placeholder="<?php _e( "API Key", 'icegram-rainmaker' ); ?>" type="text" autocomplete="off" id="mailchimp_api_key" class="auth-text-input" name="form_data[mailchimp-auth-key]" value=""/>
             </div>
 
             <div class="rm-form-row mailchimp-list">
@@ -94,7 +97,7 @@ if ( ! class_exists( 'Rm_Mailer_Mailchimp' ) ) {
 					$html      = '<span class="help_tip admin_field_icon" data-tip="' . __( 'Select list where  you want to sync leads', 'icegram-rainmaker' ) . '"></span>';
 					$html      .= '<select id="mailchimp-list" class="rm-list-select" name="form_data[mailchimp-list]">';
 					foreach ( $mc_lists as $id => $name ) {
-						$html .= '<option value="' . $id . '" ' . selected( $selected_list, $id, false ) . '>' . $name . '</option>';
+						$html .= '<option value="' . esc_attr( $id ) . '" ' . selected( $selected_list, $id, false ) . '>' . esc_html( $name ) . '</option>';
 					}
 					$html .= '</select>';
 					echo $html;
@@ -216,8 +219,12 @@ if ( ! class_exists( 'Rm_Mailer_Mailchimp' ) ) {
 
 			check_ajax_referer('rainmaker_admin_ajax_nonce', 'nonce');
 
-			if ( ! current_user_can('edit_posts')  ) {
-				return;
+			if ( ! current_user_can('manage_options')  ) {
+				print_r( json_encode( array(
+					'status'  => "error",
+					'message' => __( "You do not have permission to perform this action.", 'icegram-rainmaker' )
+				) ) );
+				die();
 			}
 
 			$post          = $_POST;
@@ -275,7 +282,6 @@ if ( ! class_exists( 'Rm_Mailer_Mailchimp' ) ) {
 			$html .= '<br/><label><input type="checkbox" name="form_data[mailchimp-double-optin]" value="yes"/>' . __( 'Enable double opt-in?', 'icegram-rainmaker' ) . '</label></div>';
 			$html .= '<input type="hidden" id="mailer-all-lists" value="' . $query . '"/>';
 			$html .= '<input type="hidden" id="mailer-list-action" value="update_mailchimp_list"/>';
-			$html .= '<input type="hidden" id="mailer-list-api" value="' . $this->api_key . '"/>';
 			ob_start();
 			?>
             <div class="rm-form-row">
@@ -307,8 +313,12 @@ if ( ! class_exists( 'Rm_Mailer_Mailchimp' ) ) {
 		function disconnect_mailchimp() {
 			check_ajax_referer('rainmaker_admin_ajax_nonce', 'nonce');
 
-			if ( ! current_user_can('edit_posts')  ) {
-				return;
+			if ( ! current_user_can('manage_options')  ) {
+				print_r( json_encode( array(
+					'status'  => "error",
+					'message' => __( "You do not have permission to perform this action.", 'icegram-rainmaker' )
+				) ) );
+				die();
 			}
 
 			delete_option( 'mailchimp_api' );
